@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TestPilot - 智能测试框架</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --surface: #1a1d27;
+            --surface-2: #242736;
+            --border: #2e3244;
+            --text: #e4e6f0;
+            --text-muted: #8b8fa3;
+            --accent: #6c5ce7;
+            --accent-light: #a29bfe;
+            --accent-glow: rgba(108, 92, 231, 0.15);
+            --success: #00cec9;
+            --error: #ff6b6b;
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background decoration */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at 20% 50%, rgba(108, 92, 231, 0.06) 0%, transparent 50%),
+                        radial-gradient(ellipse at 80% 20%, rgba(0, 206, 201, 0.04) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .app {
+            position: relative;
+            z-index: 1;
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 40px 24px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .logo-text {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--text), var(--accent-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-sub {
+            color: var(--text-muted);
+            font-size: 15px;
+            font-weight: 400;
+        }
+
+        /* Tab navigation */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 4px;
+            margin-bottom: 32px;
+            border: 1px solid var(--border);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px 16px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .tab:hover {
+            color: var(--text);
+            background: var(--surface-2);
+        }
+
+        .tab.active {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 2px 12px rgba(108, 92, 231, 0.3);
+        }
+
+        .tab-icon {
+            font-size: 16px;
+        }
+
+        /* Content panels */
+        .panel {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* Form elements */
+        .field-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        textarea, input[type="text"] {
+            width: 100%;
+            padding: 14px 16px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            resize: vertical;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            outline: none;
+        }
+
+        textarea:focus, input[type="text"]:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        textarea::placeholder, input[type="text"]::placeholder {
+            color: var(--text-muted);
+            opacity: 0.5;
+        }
+
+        textarea {
+            min-height: 180px;
+        }
+
+        .inline-field {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .inline-field .field-label {
+            margin-bottom: 0;
+            white-space: nowrap;
+        }
+
+        .inline-field input[type="text"] {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            flex: 1;
+        }
+
+        /* Button */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 28px;
+            background: linear-gradient(135deg, var(--accent), #7c6cf0);
+            color: #fff;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            margin-top: 20px;
+            box-shadow: 0 2px 12px rgba(108, 92, 231, 0.25);
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px rgba(108, 92, 231, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            width: 36px;
+            height: 36px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        /* Result */
+        .result {
+            display: none;
+            margin-top: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result-inner {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 20px;
+            font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+            font-size: 13px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 500px;
+            overflow-y: auto;
+            color: var(--text);
+        }
+
+        .result-inner::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .result-inner::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .result-inner::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        /* Result header bar */
+        .result-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .result-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .result-badge.success {
+            background: rgba(0, 206, 201, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(0, 206, 201, 0.2);
+        }
+
+        .result-badge.error {
+            background: rgba(255, 107, 107, 0.1);
+            color: var(--error);
+            border: 1px solid rgba(255, 107, 107, 0.2);
+        }
+
+        .copy-btn {
+            padding: 6px 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-muted);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            color: var(--text);
+            border-color: var(--accent);
+        }
+
+        /* Mode toggle for requirement test */
+        .mode-toggle {
+            display: flex;
+            gap: 4px;
+            background: var(--surface-2);
+            border-radius: var(--radius-sm);
+            padding: 3px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+            width: fit-content;
+        }
+
+        .mode-btn {
+            padding: 8px 18px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mode-btn:hover {
+            color: var(--text);
+        }
+
+        .mode-btn.active {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(108, 92, 231, 0.25);
+        }
+
+        /* Image drop zone */
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            background: var(--surface-2);
+            position: relative;
+        }
+
+        .drop-zone:hover,
+        .drop-zone.drag-over {
+            border-color: var(--accent);
+            background: var(--accent-glow);
+        }
+
+        .drop-zone-icon {
+            font-size: 36px;
+            margin-bottom: 12px;
+            opacity: 0.6;
+        }
+
+        .drop-zone-text {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .drop-zone-hint {
+            color: var(--text-muted);
+            font-size: 12px;
+            opacity: 0.6;
+        }
+
+        .drop-zone-input {
+            display: none;
+        }
+
+        /* Image preview */
+        .image-preview {
+            display: none;
+            margin-top: 16px;
+            position: relative;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .image-preview.show {
+            display: block;
+        }
+
+        .image-preview img {
+            width: 100%;
+            max-height: 300px;
+            object-fit: contain;
+            background: var(--surface-2);
+            display: block;
+        }
+
+        .image-preview-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: var(--surface-2);
+        }
+
+        .image-preview-name {
+            font-size: 12px;
+            color: var(--text-muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 70%;
+        }
+
+        .image-remove-btn {
+            padding: 4px 10px;
+            background: transparent;
+            border: 1px solid var(--error);
+            border-radius: 4px;
+            color: var(--error);
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .image-remove-btn:hover {
+            background: rgba(255, 107, 107, 0.1);
+        }
+
+        /* Agent mission panel styles */
+        .agent-mission-panel { display: flex; flex-direction: column; gap: 16px; }
+
+        .mission-input-row { display: flex; gap: 12px; align-items: flex-end; }
+        .mission-input-row textarea { min-height: 80px; flex: 1; }
+
+        .agent-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 0; align-items: flex-start; }
+        .agent-controls .btn { margin-top: 0; }
+
+        .btn-sm {
+            padding: 8px 16px; font-size: 13px; margin-top: 0;
+            background: var(--surface-2); border: 1px solid var(--border);
+            color: var(--text-muted); box-shadow: none;
+        }
+        .btn-sm:hover { color: var(--text); border-color: var(--accent); transform: none; box-shadow: none; }
+        .btn-danger { border-color: var(--error); color: var(--error); }
+        .btn-danger:hover { background: rgba(255,107,107,0.1); }
+
+        .thinking-log {
+            background: var(--surface-2); border: 1px solid var(--border);
+            border-radius: var(--radius-sm); padding: 16px;
+            font-family: 'Cascadia Code','Fira Code','Consolas',monospace;
+            font-size: 12px; line-height: 1.8; max-height: 320px;
+            overflow-y: auto; color: var(--text-muted);
+        }
+        .thinking-log .log-entry { display: flex; gap: 8px; }
+        .thinking-log .log-entry::before { content: '›'; color: var(--accent); flex-shrink: 0; }
+        .thinking-log .log-entry.done { color: var(--success); }
+        .thinking-log .log-entry.fail { color: var(--error); }
+
+        .plan-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px; margin-top: 4px;
+        }
+        .obj-card {
+            background: var(--surface-2); border: 1px solid var(--border);
+            border-radius: var(--radius-sm); padding: 12px; font-size: 12px;
+        }
+        .obj-card .obj-id { color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+        .obj-card .obj-type { color: var(--text-muted); font-size: 11px; }
+        .priority-high { border-left: 3px solid var(--error); }
+        .priority-medium { border-left: 3px solid #fdcb6e; }
+        .priority-low { border-left: 3px solid var(--success); }
+
+        .screenshot-preview {
+            border: 1px solid var(--border); border-radius: var(--radius-sm);
+            overflow: hidden; display: none;
+        }
+        .screenshot-preview.show { display: block; }
+        .screenshot-preview img { width: 100%; display: block; }
+        .screenshot-label {
+            padding: 6px 12px; background: var(--surface-2);
+            font-size: 11px; color: var(--text-muted);
+        }
+
+        .summary-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+            margin-top: 4px;
+        }
+        .stat-box {
+            background: var(--surface-2); border: 1px solid var(--border);
+            border-radius: var(--radius-sm); padding: 14px; text-align: center;
+        }
+        .stat-box .stat-val { font-size: 24px; font-weight: 700; color: var(--accent); }
+        .stat-box .stat-lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+        .findings-list { list-style: none; padding: 0; margin: 0; }
+        .findings-list li {
+            padding: 8px 12px; border-bottom: 1px solid var(--border);
+            font-size: 13px; color: var(--text-muted);
+        }
+        .findings-list li:last-child { border-bottom: none; }
+        .findings-list li::before { content: '⚠ '; color: #fdcb6e; }
+
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+        }
+        .status-running { background: rgba(108,92,231,0.15); color: var(--accent-light); }
+        .status-completed { background: rgba(0,206,201,0.1); color: var(--success); }
+        .status-aborted, .status-error { background: rgba(255,107,107,0.1); color: var(--error); }
+
+        .pulse { animation: pulse 1.2s ease-in-out infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 48px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .app {
+                padding: 24px 16px;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+
+            .tab {
+                justify-content: flex-start;
+                padding: 10px 16px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .inline-field {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">&#9889;</div>
+                <span class="logo-text">TestPilot</span>
+            </div>
+            <p class="header-sub">AI 驱动的智能测试生成平台</p>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab active" onclick="switchTab('unit-test', this)">
+                <span class="tab-icon">&#9998;</span>
+                单元测试
+            </button>
+            <button class="tab" onclick="switchTab('api-test', this)">
+                <span class="tab-icon">&#128279;</span>
+                API 测试
+            </button>
+            <button class="tab" onclick="switchTab('requirement-test', this)">
+                <span class="tab-icon">&#128203;</span>
+                需求测试
+            </button>
+            <button class="tab" onclick="switchTab('agent-mission', this)">
+                <span class="tab-icon">&#129302;</span>
+                智能体任务
+            </button>
+        </nav>
+
+        <!-- Unit Test Panel -->
+        <div id="unit-test" class="panel active">
+            <div class="card">
+                <div class="card-title">&#9998; 单元测试生成</div>
+                <p class="card-desc">粘贴 Python 函数代码，AI 将自动分析代码结构并生成全面的单元测试用例，覆盖正常输入、边界条件和异常处理。</p>
+
+                <label class="field-label">Python 代码</label>
+                <div class="input-wrapper">
+                    <textarea id="code-input" placeholder="def calculate_discount(price, discount_percent):&#10;    ..."></textarea>
+                </div>
+
+                <button class="btn" id="unit-btn" onclick="generateUnitTests()">
+                    <span>&#9654;</span> 生成测试
+                </button>
+            </div>
+
+            <div id="unit-loading" class="loading">
+                <div class="spinner"></div>
+                <p class="loading-text">AI 正在分析代码并生成测试...</p>
+            </div>
+
+            <div id="unit-result" class="result">
+                <div class="result-header">
+                    <span id="unit-badge" class="result-badge success">&#10003; 生成完成</span>
+                    <button class="copy-btn" onclick="copyResult('unit-result-text')">复制结果</button>
+                </div>
+                <div id="unit-result-text" class="result-inner"></div>
+            </div>
+        </div>
+
+        <!-- API Test Panel -->
+        <div id="api-test" class="panel">
+            <div class="card">
+                <div class="card-title">&#128279; API 测试生成</div>
+                <p class="card-desc">上传 OpenAPI / Swagger 文档，自动解析端点结构并生成完整的 API 测试套件，包含成功和异常场景。</p>
+
+                <label class="field-label">API 文档 (JSON)</label>
+                <div class="input-wrapper">
+                    <textarea id="api-doc-input" placeholder='{"openapi": "3.0.0", "paths": {...}}'></textarea>
+                </div>
+
+                <div class="inline-field">
+                    <label class="field-label">Base URL</label>
+                    <input type="text" id="base-url-input" value="http://localhost:8000" placeholder="http://localhost:8000">
+                </div>
+
+                <button class="btn" id="api-btn" onclick="generateApiTests()">
+                    <span>&#9654;</span> 生成 API 测试
+                </button>
+            </div>
+
+            <div id="api-loading" class="loading">
+                <div class="spinner"></div>
+                <p class="loading-text">正在解析 API 文档并生成测试...</p>
+            </div>
+
+            <div id="api-result" class="result">
+                <div class="result-header">
+                    <span id="api-badge" class="result-badge success">&#10003; 生成完成</span>
+                    <button class="copy-btn" onclick="copyResult('api-result-text')">复制结果</button>
+                </div>
+                <div id="api-result-text" class="result-inner"></div>
+            </div>
+        </div>
+
+        <!-- Requirement Test Panel -->
+        <div id="requirement-test" class="panel">
+            <div class="card">
+                <div class="card-title">&#128203; 需求测试生成</div>
+                <p class="card-desc">输入文字需求或上传需求图片，AI 将提取测试场景并生成结构化测试用例。</p>
+
+                <!-- Mode toggle -->
+                <div class="mode-toggle">
+                    <button class="mode-btn active" onclick="switchReqMode('text', this)">
+                        &#9998; 文字描述
+                    </button>
+                    <button class="mode-btn" onclick="switchReqMode('image', this)">
+                        &#128247; 图片需求
+                    </button>
+                </div>
+
+                <!-- Text mode -->
+                <div id="req-text-mode">
+                    <label class="field-label">需求描述</label>
+                    <div class="input-wrapper">
+                        <textarea id="requirement-input" placeholder="描述您的需求，例如：用户登录功能需要验证用户名和密码..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Image mode -->
+                <div id="req-image-mode" class="hidden">
+                    <label class="field-label">需求图片</label>
+                    <div class="drop-zone" id="drop-zone"
+                         onclick="document.getElementById('file-input').click()"
+                         ondragover="handleDragOver(event)"
+                         ondragleave="handleDragLeave(event)"
+                         ondrop="handleDrop(event)">
+                        <div class="drop-zone-icon">&#128247;</div>
+                        <p class="drop-zone-text">拖拽图片到此处，或点击选择文件</p>
+                        <p class="drop-zone-hint">支持 PNG / JPG / BMP，也可直接 Ctrl+V 粘贴截图</p>
+                        <input class="drop-zone-input" type="file" id="file-input" accept="image/*" onchange="handleFileSelect(event)">
+                    </div>
+                    <div class="image-preview" id="image-preview">
+                        <img id="preview-img" src="" alt="preview">
+                        <div class="image-preview-bar">
+                            <span class="image-preview-name" id="preview-name"></span>
+                            <button class="image-remove-btn" onclick="removeImage()">移除</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn" id="req-btn" onclick="generateRequirementTests()">
+                    <span>&#9654;</span> 生成测试用例
+                </button>
+            </div>
+
+            <div id="requirement-loading" class="loading">
+                <div class="spinner"></div>
+                <p class="loading-text" id="req-loading-text">AI 正在分析需求并生成测试用例...</p>
+            </div>
+
+            <div id="requirement-result" class="result">
+                <div class="result-header">
+                    <span id="req-badge" class="result-badge success">&#10003; 生成完成</span>
+                    <button class="copy-btn" onclick="copyResult('requirement-result-text')">复制结果</button>
+                </div>
+                <div id="requirement-result-text" class="result-inner"></div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            TestPilot &mdash; AI-Powered Intelligent Test Generation
+        </footer>
+
+        <!-- Agent Mission Panel -->
+        <div id="agent-mission" class="panel">
+        <div class="card">
+            <div class="card-title">&#129302; 智能体测试任务</div>
+            <p class="card-desc">输入自然语言测试任务，智能体将自动规划、执行、观察并生成完整测试报告。</p>
+
+            <label class="field-label">任务描述</label>
+            <textarea id="mission-input" placeholder="例如：测试ERP系统的库存调拨功能，关注审批超时和数据同步问题" style="min-height:100px"></textarea>
+
+            <div class="inline-field" style="margin-top:12px">
+                <label class="field-label">目标 URL（可选）</label>
+                <input type="text" id="mission-url" placeholder="http://example.com">
+            </div>
+
+            <div class="agent-controls" style="margin-top:16px">
+                <button class="btn" id="mission-start-btn" onclick="startMission()" style="width:auto">
+                    <span>&#9654;</span> 启动智能体
+                </button>
+                <button class="btn btn-sm btn-danger hidden" id="mission-abort-btn" onclick="abortMission()">
+                    &#9632; 中止任务
+                </button>
+                <button class="btn btn-sm hidden" id="mission-refresh-btn" onclick="refreshScreenshot()">
+                    &#128247; 刷新截图
+                </button>
+            </div>
+        </div>
+
+        <!-- Status + thinking log -->
+        <div id="agent-status-card" class="card hidden">
+            <div class="result-header">
+                <div style="display:flex;align-items:center;gap:10px">
+                    <span id="agent-status-badge" class="status-badge status-running pulse">&#9679; 运行中</span>
+                    <span id="agent-mission-title" style="font-size:13px;color:var(--text-muted)"></span>
+                </div>
+                <button class="copy-btn" onclick="copyThinkingLog()">复制日志</button>
+            </div>
+
+            <label class="field-label" style="margin-top:12px">思考日志</label>
+            <div id="thinking-log" class="thinking-log"></div>
+        </div>
+
+        <!-- Plan objectives -->
+        <div id="agent-plan-card" class="card hidden">
+            <div class="card-title">&#128196; 测试计划</div>
+            <div id="plan-objectives" class="plan-grid"></div>
+            <div id="plan-risks" style="margin-top:12px;font-size:12px;color:var(--text-muted)"></div>
+        </div>
+
+        <!-- Live screenshot -->
+        <div id="agent-screenshot-card" class="card hidden">
+            <div class="card-title">&#128247; 实时截图</div>
+            <div id="screenshot-preview" class="screenshot-preview">
+                <img id="screenshot-img" src="" alt="screenshot">
+                <div class="screenshot-label" id="screenshot-label">等待截图...</div>
+            </div>
+        </div>
+
+        <!-- Final report -->
+        <div id="agent-report-card" class="card hidden">
+            <div class="card-title">&#128202; 测试报告</div>
+            <div id="report-summary" class="summary-grid"></div>
+            <div id="report-findings-section" class="hidden" style="margin-top:16px">
+                <label class="field-label">发现的问题</label>
+                <ul id="report-findings" class="findings-list"></ul>
+            </div>
+        </div>
+    </div>
+
+    </div><!-- end .app -->
+
+    <script>
+        // ===== Tab switching =====
+        function switchTab(tabName, btn) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        // ===== Requirement mode switching =====
+        let reqMode = 'text';
+        let imageBase64 = '';
+
+        function switchReqMode(mode, btn) {
+            reqMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            document.getElementById('req-text-mode').classList.toggle('hidden', mode !== 'text');
+            document.getElementById('req-image-mode').classList.toggle('hidden', mode !== 'image');
+        }
+
+        // ===== Image handling =====
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('drop-zone').classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('drop-zone').classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('drop-zone').classList.remove('drag-over');
+
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type.startsWith('image/')) {
+                loadImageFile(files[0]);
+            }
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                loadImageFile(file);
+            }
+        }
+
+        function loadImageFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                imageBase64 = dataUrl.split(',')[1];  // strip "data:image/...;base64," prefix
+
+                // Show preview
+                document.getElementById('preview-img').src = dataUrl;
+                document.getElementById('preview-name').textContent = file.name;
+                document.getElementById('image-preview').classList.add('show');
+
+                // Hide drop zone text, keep it minimal
+                document.getElementById('drop-zone').style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeImage() {
+            imageBase64 = '';
+            document.getElementById('preview-img').src = '';
+            document.getElementById('image-preview').classList.remove('show');
+            document.getElementById('drop-zone').style.display = '';
+            document.getElementById('file-input').value = '';
+        }
+
+        // Ctrl+V paste support
+        document.addEventListener('paste', function(e) {
+            // Only handle when on the requirement image tab
+            if (reqMode !== 'image') return;
+
+            const items = e.clipboardData && e.clipboardData.items;
+            if (!items) return;
+
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type.startsWith('image/')) {
+                    e.preventDefault();
+                    const file = items[i].getAsFile();
+                    // Give a generic name for pasted images
+                    const namedFile = new File([file], 'pasted-image.png', { type: file.type });
+                    loadImageFile(namedFile);
+                    break;
+                }
+            }
+        });
+
+        // ===== Loading helpers =====
+        function showLoading(loadingId, btnId) {
+            document.getElementById(loadingId).classList.add('show');
+            document.getElementById(btnId).disabled = true;
+        }
+
+        function hideLoading(loadingId, btnId) {
+            document.getElementById(loadingId).classList.remove('show');
+            document.getElementById(btnId).disabled = false;
+        }
+
+        function showResult(resultId, badgeId, text, isError) {
+            const el = document.getElementById(resultId);
+            const badge = document.getElementById(badgeId);
+            const textEl = el.querySelector('.result-inner');
+
+            textEl.textContent = text;
+            badge.className = 'result-badge ' + (isError ? 'error' : 'success');
+            badge.innerHTML = isError ? '&#10007; 生成失败' : '&#10003; 生成完成';
+            el.classList.add('show');
+        }
+
+        function copyResult(textId) {
+            const text = document.getElementById(textId).textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const btns = document.querySelectorAll('.copy-btn');
+                btns.forEach(b => {
+                    b.textContent = '已复制';
+                    setTimeout(() => b.textContent = '复制结果', 1500);
+                });
+            });
+        }
+
+        // ===== Unit Test =====
+        async function generateUnitTests() {
+            const code = document.getElementById('code-input').value.trim();
+            if (!code) {
+                document.getElementById('code-input').focus();
+                return;
+            }
+
+            document.getElementById('unit-result').classList.remove('show');
+            showLoading('unit-loading', 'unit-btn');
+
+            try {
+                const resp = await fetch('/api/generate-unit-tests', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    let text = `分析结果:\n${JSON.stringify(data.analysis, null, 2)}\n\n`;
+                    text += `摘要: ${data.summary}\n\n`;
+                    text += `生成的测试用例:\n`;
+                    data.test_cases.forEach((tc, i) => { text += `${i + 1}. ${tc}\n`; });
+                    showResult('unit-result', 'unit-badge', text, false);
+                } else {
+                    showResult('unit-result', 'unit-badge', data.error, true);
+                }
+            } catch (e) {
+                showResult('unit-result', 'unit-badge', '网络错误: ' + e.message, true);
+            } finally {
+                hideLoading('unit-loading', 'unit-btn');
+            }
+        }
+
+        // ===== API Test =====
+        async function generateApiTests() {
+            const apiDoc = document.getElementById('api-doc-input').value.trim();
+            const baseUrl = document.getElementById('base-url-input').value.trim() || 'http://localhost:8000';
+            if (!apiDoc) {
+                document.getElementById('api-doc-input').focus();
+                return;
+            }
+
+            document.getElementById('api-result').classList.remove('show');
+            showLoading('api-loading', 'api-btn');
+
+            try {
+                const resp = await fetch('/api/generate-api-tests', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ api_doc: apiDoc, base_url: baseUrl })
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    let text = `端点总数: ${data.summary.total_endpoints}\n`;
+                    text += `方法统计: ${JSON.stringify(data.summary.methods)}\n\n`;
+                    text += data.test_code;
+                    showResult('api-result', 'api-badge', text, false);
+                } else {
+                    showResult('api-result', 'api-badge', data.error, true);
+                }
+            } catch (e) {
+                showResult('api-result', 'api-badge', '网络错误: ' + e.message, true);
+            } finally {
+                hideLoading('api-loading', 'api-btn');
+            }
+        }
+
+        // ===== Requirement Test =====
+        async function generateRequirementTests() {
+            if (reqMode === 'text') {
+                const requirement = document.getElementById('requirement-input').value.trim();
+                if (!requirement) {
+                    document.getElementById('requirement-input').focus();
+                    return;
+                }
+
+                document.getElementById('requirement-result').classList.remove('show');
+                showLoading('requirement-loading', 'req-btn');
+                document.getElementById('req-loading-text').textContent = 'AI 正在分析需求并生成测试用例...';
+
+                try {
+                    const resp = await fetch('/api/generate-requirement-tests', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ requirement, req_type: 'text' })
+                    });
+                    const data = await resp.json();
+                    handleReqResult(data);
+                } catch (e) {
+                    showResult('requirement-result', 'req-badge', '网络错误: ' + e.message, true);
+                } finally {
+                    hideLoading('requirement-loading', 'req-btn');
+                }
+            } else {
+                // Image mode
+                if (!imageBase64) {
+                    document.getElementById('drop-zone').click();
+                    return;
+                }
+
+                document.getElementById('requirement-result').classList.remove('show');
+                showLoading('requirement-loading', 'req-btn');
+                document.getElementById('req-loading-text').textContent = 'AI 正在识别图片并生成测试用例...';
+
+                try {
+                    const resp = await fetch('/api/generate-requirement-tests', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ requirement: '', req_type: 'image', image_data: imageBase64 })
+                    });
+                    const data = await resp.json();
+                    handleReqResult(data);
+                } catch (e) {
+                    showResult('requirement-result', 'req-badge', '网络错误: ' + e.message, true);
+                } finally {
+                    hideLoading('requirement-loading', 'req-btn');
+                }
+            }
+        }
+
+        function handleReqResult(data) {
+            if (data.success) {
+                let text = `共生成 ${data.test_cases.length} 个测试用例\n\n`;
+                data.test_cases.forEach((tc, i) => {
+                    text += `── 测试用例 ${i + 1}: ${tc.title} ──\n`;
+                    text += `描述: ${tc.description}\n`;
+                    text += `优先级: ${tc.priority}\n`;
+                    text += `步骤:\n`;
+                    tc.steps.forEach((s, j) => {
+                        text += `  ${j + 1}. ${s.action} ${s.element} (${s.data}) → 期望: ${s.expected}\n`;
+                    });
+                    text += '\n';
+                });
+                showResult('requirement-result', 'req-badge', text, false);
+            } else {
+                showResult('requirement-result', 'req-badge', data.error, true);
+            }
+        }
+
+        // ===== Agent Mission =====
+        let _missionId = null;
+        let _missionSSE = null;
+        let _screenshotInterval = null;
+
+        async function startMission() {
+            const mission = document.getElementById('mission-input').value.trim();
+            if (!mission) { document.getElementById('mission-input').focus(); return; }
+            const targetUrl = document.getElementById('mission-url').value.trim();
+
+            // Reset UI
+            _missionId = null;
+            if (_missionSSE) { _missionSSE.close(); _missionSSE = null; }
+            if (_screenshotInterval) { clearInterval(_screenshotInterval); _screenshotInterval = null; }
+            document.getElementById('thinking-log').innerHTML = '';
+            document.getElementById('plan-objectives').innerHTML = '';
+            document.getElementById('plan-risks').textContent = '';
+            document.getElementById('report-summary').innerHTML = '';
+            document.getElementById('report-findings').innerHTML = '';
+            ['agent-status-card','agent-plan-card','agent-screenshot-card','agent-report-card'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+
+            document.getElementById('agent-status-card').classList.remove('hidden');
+            document.getElementById('agent-mission-title').textContent = mission.slice(0, 60);
+            setStatusBadge('running');
+            appendLog('正在提交任务...');
+
+            document.getElementById('mission-start-btn').disabled = true;
+            document.getElementById('mission-abort-btn').classList.remove('hidden');
+            document.getElementById('mission-refresh-btn').classList.remove('hidden');
+
+            try {
+                const resp = await fetch('/api/agent/mission', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mission, target_url: targetUrl, auto_execute: true })
+                });
+                const data = await resp.json();
+                if (!data.mission_id) { alert('启动失败: ' + (data.error || '未知错误')); return; }
+                _missionId = data.mission_id;
+                appendLog('任务已创建，正在连接实时日志...');
+
+                // Start SSE stream
+                _missionSSE = new EventSource(`/api/agent/mission/${_missionId}/stream`);
+                _missionSSE.onmessage = function(e) {
+                    const msg = JSON.parse(e.data);
+                    if (msg.log) appendLog(msg.log);
+                    if (msg.done) {
+                        setStatusBadge(msg.status);
+                        _missionSSE.close();
+                        _missionSSE = null;
+                        onMissionDone();
+                    }
+                };
+                _missionSSE.onerror = function() {
+                    appendLog('实时日志连接异常，正在读取任务状态...');
+                    if (_missionSSE) { _missionSSE.close(); _missionSSE = null; }
+                    pollMissionStatus();
+                };
+
+                // Poll for plan + screenshot every 3s
+                _screenshotInterval = setInterval(pollMissionStatus, 3000);
+
+            } catch (e) {
+                alert('网络错误: ' + e.message);
+                document.getElementById('mission-start-btn').disabled = false;
+            }
+        }
+
+        async function abortMission() {
+            if (!_missionId) return;
+            await fetch(`/api/agent/mission/${_missionId}/abort`, { method: 'POST' });
+            setStatusBadge('aborted');
+            if (_missionSSE) { _missionSSE.close(); _missionSSE = null; }
+            if (_screenshotInterval) { clearInterval(_screenshotInterval); _screenshotInterval = null; }
+            document.getElementById('mission-start-btn').disabled = false;
+            document.getElementById('mission-abort-btn').classList.add('hidden');
+        }
+
+        async function pollMissionStatus() {
+            if (!_missionId) return;
+            try {
+                const resp = await fetch(`/api/agent/mission/${_missionId}/status`);
+                const data = await resp.json();
+                if (data.plan) renderPlan(data.plan);
+                await refreshScreenshot();
+            } catch (e) { /* ignore */ }
+        }
+
+        async function refreshScreenshot() {
+            if (!_missionId) return;
+            try {
+                const resp = await fetch(`/api/agent/mission/${_missionId}/screenshot`);
+                const data = await resp.json();
+                if (data.screenshot) {
+                    document.getElementById('agent-screenshot-card').classList.remove('hidden');
+                    const preview = document.getElementById('screenshot-preview');
+                    preview.classList.add('show');
+                    document.getElementById('screenshot-img').src = 'data:image/png;base64,' + data.screenshot;
+                    document.getElementById('screenshot-label').textContent = '最新截图 — ' + new Date().toLocaleTimeString();
+                }
+            } catch (e) { /* ignore */ }
+        }
+
+        async function onMissionDone() {
+            if (_screenshotInterval) { clearInterval(_screenshotInterval); _screenshotInterval = null; }
+            document.getElementById('mission-start-btn').disabled = false;
+            document.getElementById('mission-abort-btn').classList.add('hidden');
+            if (!_missionId) return;
+            try {
+                const resp = await fetch(`/api/agent/mission/${_missionId}/report`);
+                const data = await resp.json();
+                if (data.plan) renderPlan(data.plan);
+                if (data.summary) renderReport(data.summary, data.findings || []);
+                await refreshScreenshot();
+            } catch (e) { /* ignore */ }
+        }
+
+        function appendLog(msg) {
+            const log = document.getElementById('thinking-log');
+            const div = document.createElement('div');
+            div.className = 'log-entry' +
+                (msg.includes('✓') || msg.includes('完成') ? ' done' : '') +
+                (msg.includes('✗') || msg.includes('失败') || msg.includes('错误') ? ' fail' : '');
+            div.textContent = msg;
+            log.appendChild(div);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function setStatusBadge(status) {
+            const badge = document.getElementById('agent-status-badge');
+            badge.className = 'status-badge status-' + status;
+            badge.classList.toggle('pulse', status === 'running');
+            const labels = { running: '&#9679; 运行中', completed: '&#10003; 已完成', aborted: '&#9632; 已中止', error: '&#10007; 出错' };
+            badge.innerHTML = labels[status] || status;
+        }
+
+        function renderPlan(plan) {
+            const card = document.getElementById('agent-plan-card');
+            card.classList.remove('hidden');
+            const grid = document.getElementById('plan-objectives');
+            grid.innerHTML = '';
+            (plan.objectives || []).forEach(obj => {
+                const div = document.createElement('div');
+                div.className = `obj-card priority-${obj.priority}`;
+                div.innerHTML = `<div class="obj-id">${obj.id}</div><div>${obj.description}</div><div class="obj-type">${obj.type}</div>`;
+                grid.appendChild(div);
+            });
+            if (plan.risk_areas && plan.risk_areas.length) {
+                document.getElementById('plan-risks').textContent = '风险区域: ' + plan.risk_areas.join(', ');
+            }
+        }
+
+        function renderReport(summary, findings) {
+            const card = document.getElementById('agent-report-card');
+            card.classList.remove('hidden');
+            const grid = document.getElementById('report-summary');
+            const stats = [
+                { val: summary.total_cases || 0, lbl: '总用例' },
+                { val: summary.passed || 0, lbl: '通过' },
+                { val: summary.failed || 0, lbl: '失败' },
+                { val: (summary.pass_rate || 0) + '%', lbl: '通过率' },
+            ];
+            grid.innerHTML = stats.map(s =>
+                `<div class="stat-box"><div class="stat-val">${s.val}</div><div class="stat-lbl">${s.lbl}</div></div>`
+            ).join('');
+            if (findings && findings.length) {
+                document.getElementById('report-findings-section').classList.remove('hidden');
+                const ul = document.getElementById('report-findings');
+                ul.innerHTML = findings.map(f => `<li>${f}</li>`).join('');
+            }
+        }
+
+        function copyThinkingLog() {
+            const text = Array.from(document.querySelectorAll('#thinking-log .log-entry'))
+                .map(el => el.textContent).join('\n');
+            navigator.clipboard.writeText(text);
+        }
+    </script>
+</body>
+</html>

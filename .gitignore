@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.idea/
+.claude/
+*.pyc
+*.pyo
+*.log
+*.db
+*.sqlite
+*.sqlite3
+chroma_db/
+.env
+.env.*
+!.env.example
+agent_memory_store.json
+nul
